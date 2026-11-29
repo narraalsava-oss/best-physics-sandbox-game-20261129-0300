@@ -3,8 +3,13 @@
 // uses, then steps the world forward a fixed number of steps, so the frame
 // is what a short game really looks like and the same seed always gives the
 // same frame. The toolbar is DOM, so it shows in the page screenshot too.
+//
+// Revision (v2): the scenes now star the MOTOR — a motor cart driving
+// across the bridge (cover), a motor wheel rolling clear of a demolition
+// (collapse), the full 10-tool toolbar with a plank ghost (toolbar), and a
+// motor cart launching off the Long Haul ramp mid-flight (build).
 import { STEP } from './config.js';
-import { explode, makeBall, makeBox, makePlank, makeRope, makeWheel, pinPoint, stepWorld, weldPoints } from './physics.js';
+import { explode, makeBall, makeBox, makeMotor, makePlank, makeRope, makeWheel, pinPoint, stepWorld, weldPoints } from './physics.js';
 import { burstConfetti, burstDust, burstSplinters, burstSparks, stepParticles } from './particles.js';
 
 /** Step the world `seconds` forward, updating particles too. */
@@ -53,13 +58,44 @@ function stackCrates(game, x, groundY, count) {
   return bodies;
 }
 
+/**
+ * A motor cart: a crate body with two motor wheels welded to its bottom
+ * corners. It drives under its own power — the machine the revision adds.
+ */
+function motorCart(game, x, y) {
+  const cart = makeBox(game.world, x, y, 48, 0);
+  const m1 = makeMotor(game.world, x - 18, y + 40, 26);
+  const m2 = makeMotor(game.world, x + 18, y + 40, 26);
+  weldPoints(game.world, cart.points[3], m1.points[0]);
+  weldPoints(game.world, cart.points[2], m2.points[0]);
+  return { cart, m1, m2 };
+}
+
 /** Give a point a velocity (px offset per step). */
 function shove(point, vx, vy = 0) {
   point.px = point.x - vx;
   point.py = point.y - vy;
 }
 
-/** Cover: a bridge across the Gap with the Orb rolling over it, a wheel and a ball in motion. */
+/**
+ * Load the Orb onto a motor cart and weld it to the cart's top corner, the
+ * way a player straps cargo down: it stays aboard while the cart drives,
+ * climbs and flies, so the scene reads as a vehicle carrying its load.
+ */
+function loadOrbOntoCart(game, cart, x, y) {
+  const orb = game.orb;
+  orb.points[0].x = x;
+  orb.points[0].y = y;
+  orb.points[0].px = x;
+  orb.points[0].py = y;
+  weldPoints(game.world, orb.points[0], cart.points[0]);
+  return orb;
+}
+
+/**
+ * Cover: a motor cart drives the Orb across the suspension bridge, a wheel
+ * and a ball rolling alongside, dust kicking up at the tyres.
+ */
 function stageCover(game) {
   suspensionBridge(game);
   stackCrates(game, 1010, 640, 2);
@@ -67,73 +103,96 @@ function stageCover(game) {
   shove(wheel.points[0], 3.5);
   const ball = makeBall(game.world, 640, 380, 15, '#2e86e4');
   shove(ball.points[0], 1.5, 0);
-  // The Orb rolls right across the deck.
-  const orb = game.orb;
-  orb.points[0].x = 480;
-  orb.points[0].y = 614;
-  shove(orb.points[0], 5);
-  runFor(game, 1.9);
-  burstDust(game.particles, 640, 620, 10);
+  // The motor cart rolls onto the bridge with the Orb strapped aboard.
+  const { cart, m1, m2 } = motorCart(game, 520, 545);
+  const orb = loadOrbOntoCart(game, cart, 520, 498);
+  shove(orb.points[0], 2, 0);
+  runFor(game, 1.3);
+  burstDust(game.particles, 560, 620, 12);
+  burstDust(game.particles, m1.points[0].x, m1.points[0].y + 22, 6);
+  burstDust(game.particles, m2.points[0].x, m2.points[0].y + 22, 6);
 }
 
-/** Collapse: a tall tower on the left plateau, bombed at its base. */
+/**
+ * Collapse: a tall tower of crates and beams on the left plateau, bombed at
+ * its base — it crumples in place, debris mid-air — while a motor wheel
+ * rolls clear of the blast.
+ */
 function stageCollapse(game) {
   game.loadLevel(0);
-  // A tower of crates and beams on solid ground, leaning slightly right.
-  // The base is blown out from under it, so it crumples in place — the
-  // debris stays on the plateau, in full view, mid-fall.
+  // A taller tower: five crates, two cross beams, a ball on top.
   const tower = [];
-  for (let i = 0; i < 4; i += 1) {
-    tower.push(makeBox(game.world, 300 + i * 8, 640 - 24 - i * 49, 48, 0));
+  for (let i = 0; i < 5; i += 1) {
+    tower.push(makeBox(game.world, 300 + i * 6, 640 - 24 - i * 49, 48, 0));
   }
-  const beam = makePlank(game.world, 240, 640 - 4 * 49 - 14, 370, 640 - 4 * 49 - 26);
-  tower.push(beam);
-  const top = makeBall(game.world, 330, 640 - 4 * 49 - 62, 15, '#f2c230');
+  const beam1 = makePlank(game.world, 240, 640 - 5 * 49 - 14, 380, 640 - 5 * 49 - 26);
+  tower.push(beam1);
+  const beam2 = makePlank(game.world, 250, 640 - 5 * 49 - 60, 370, 640 - 5 * 49 - 48);
+  tower.push(beam2);
+  const top = makeBall(game.world, 330, 640 - 5 * 49 - 96, 15, '#f2c230');
   tower.push(top);
   stackCrates(game, 1000, 640, 2);
+  // A motor wheel near the blast, driving left, away from it — it stays on
+  // the plateau and in frame while the tower comes down.
+  const motor = makeMotor(game.world, 420, 612, 26);
+  motor.drive = -1;
+  shove(motor.points[0], -3, -1);
   const orb = game.orb;
   orb.points[0].x = 150;
   orb.points[0].y = 620;
   shove(orb.points[0], 2);
   // Blow the base out: the tower crumples straight down.
-  explode(game.world, 300, 625, 120, 550);
-  burstSparks(game.particles, 300, 625, 20);
-  burstDust(game.particles, 300, 625, 12);
-  runFor(game, 1.0);
+  explode(game.world, 300, 625, 130, 650);
+  burstSparks(game.particles, 300, 625, 26);
+  burstDust(game.particles, 300, 625, 16);
+  burstSplinters(game.particles, 300, 560, 14);
+  // Catch it early, while the crates are still tumbling in the air.
+  runFor(game, 0.7);
+  burstSplinters(game.particles, 320, 520, 12);
+  burstSparks(game.particles, 300, 580, 10);
+  burstDust(game.particles, 420, 620, 8);
 }
 
-/** Toolbar: the Gap level with a plank ghost mid-drag and the Plank tool armed. */
+/**
+ * Toolbar: the Gap level with a plank ghost mid-drag, the motor cart
+ * driving on the left plateau, and the full 10-tool toolbar on show.
+ */
 function stageToolbar(game) {
   suspensionBridge(game);
   stackCrates(game, 1010, 640, 2);
   const wheel = makeWheel(game.world, 300, 612, 26);
   shove(wheel.points[0], 2);
+  // A motor cart driving on the left plateau, Orb strapped aboard. It sits
+  // with its wheels resting on the ground (not sunk into it) so it rolls
+  // off cleanly instead of jolting.
+  const { cart } = motorCart(game, 150, 570);
+  const orb = loadOrbOntoCart(game, cart, 150, 528);
+  shove(orb.points[0], 2, 0);
   game.builder.tool = 'plank';
   game.builder.dragStart = { x: 300, y: 520 };
   game.builder.dragNow = { x: 560, y: 470 };
-  runFor(game, 0.4);
+  runFor(game, 0.35);
+  burstDust(game.particles, 170, 620, 6);
 }
 
-/** Build: a welded cart launches off the ramp with the Orb aboard, mid-flight. */
+/**
+ * Build: a motor cart launches off the Long Haul ramp with the Orb aboard,
+ * mid-flight over the distance markers.
+ */
 function stageBuild(game) {
   game.loadLevel(2);
-  const cart = makeBox(game.world, 330, 500, 48, 0);
-  const w1 = makeWheel(game.world, 312, 540, 26);
-  const w2 = makeWheel(game.world, 348, 540, 26);
-  weldPoints(game.world, cart.points[3], w1.points[0]);
-  weldPoints(game.world, cart.points[2], w2.points[0]);
-  makePlank(game.world, 300, 470, 360, 470);
-  const orb = game.orb;
-  orb.points[0].x = 330;
-  orb.points[0].y = 452;
-  orb.points[0].px = 330;
-  orb.points[0].py = 452;
-  // Shove the whole cart down the ramp.
-  for (const p of [...cart.points, ...w1.points, ...w2.points, ...orb.points]) {
-    shove(p, 7, 2);
+  // The motor cart starts on the ramp itself (as in v1): it is already
+  // past the flat-to-ramp transition, so the box never slams the slope —
+  // it drives up, crests, and launches. Caught mid-flight over the markers.
+  const { cart, m1, m2 } = motorCart(game, 330, 500);
+  const orb = loadOrbOntoCart(game, cart, 330, 452);
+  // Shove the whole cart up the ramp; the motors keep it driving.
+  for (const p of [...cart.points, ...m1.points, ...m2.points, ...orb.points]) {
+    shove(p, 6, 1);
   }
-  runFor(game, 1.15);
-  burstDust(game.particles, 420, 560, 8);
+  runFor(game, 1.55);
+  burstDust(game.particles, 420, 560, 10);
+  burstDust(game.particles, m1.points[0].x, m1.points[0].y + 22, 5);
 }
 
 /**
@@ -149,13 +208,13 @@ export function stageShot(name, game) {
   if (name === 'toolbar') {
     game.loadLevel(0);
     stageToolbar(game);
-    return 'Drag to lay a beam';
+    return 'Drag to lay a beam — motors drive on their own';
   }
   if (name === 'build') {
     stageBuild(game);
-    return 'The cart flies!';
+    return 'The motor cart flies!';
   }
   game.loadLevel(0);
   stageCover(game);
-  return 'Roll the Orb to the Beacon';
+  return 'Roll the Orb to the Beacon — motors drive it home';
 }

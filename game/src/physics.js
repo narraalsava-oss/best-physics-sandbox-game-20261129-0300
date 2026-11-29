@@ -5,7 +5,7 @@
 // point-vs-segment (planks and crates are solid edges), circle-vs-circle
 // (balls and wheels) and point-vs-terrain. Sticks snap when stretched past
 // their strain, which is what makes towers collapse and bridges give way.
-import { AIR_DRAG, BREAK_STRAIN, GRAVITY, SOLVER_ITERATIONS, WORLD } from './config.js';
+import { AIR_DRAG, BREAK_STRAIN, GRAVITY, MOTOR, SOLVER_ITERATIONS, WORLD } from './config.js';
 
 let nextPointId = 1;
 let nextBodyId = 1;
@@ -20,6 +20,9 @@ export function createWorld() {
     terrain: [],
     broken: [],
     shake: 0,
+    // Drive override for every motor (-1 left, 0 none, +1 right). The
+    // player's A/D keys write it; 0 means each motor uses its own drive.
+    drive: 0,
   };
 }
 
@@ -109,6 +112,20 @@ export function makeBall(world, x, y, radius, color = '#e4572e') {
 export function makeWheel(world, x, y, radius) {
   const point = addPoint(world, x, y, { r: radius, invMass: 0.7 });
   return addBody(world, 'wheel', [point], [], { radius, spin: 0 });
+}
+
+/**
+ * A motor wheel: a wheel with a built-in drive — the model change that turns
+ * this sandbox from passive gravity into actuated machines. While its tyre
+ * touches a surface (terrain or a solid part) the motor steers its velocity
+ * toward MOTOR.speed in its drive direction, so a cart welded to it rolls
+ * under its own power. `drive` is +1 (right) or -1 (left); the player flips
+ * it by clicking the motor with the Motor tool, and A/D override it while
+ * held. `driving` is set each step so the renderer can show force effects.
+ */
+export function makeMotor(world, x, y, radius) {
+  const point = addPoint(world, x, y, { r: radius, invMass: 0.7 });
+  return addBody(world, 'motor', [point], [], { radius, spin: 0, drive: 1, driving: false });
 }
 
 /** A rope: a chain of light points that only pulls, never pushes. */
@@ -231,6 +248,52 @@ function terrainHeightAt(world, x) {
   return best;
 }
 
+/** Is a motor's tyre touching something it can push against? The threshold
+ * is a few pixels past the radius: a rolling wheel bounces a little off
+ * the surface between steps, and it must keep driving through that. */
+function motorInContact(world, point) {
+  const r = point.r + 8;
+  // Terrain surface under it.
+  const floor = terrainHeightAt(world, point.x);
+  if (Number.isFinite(floor) && point.y + r >= floor) return true;
+  // A solid part it rests on (plank deck, crate top, another body).
+  for (const stick of world.sticks) {
+    if (!stick.solid) continue;
+    if (stick.a === point || stick.b === point) continue;
+    const c = closestOnSegment(point.x, point.y, stick.a.x, stick.a.y, stick.b.x, stick.b.y);
+    if (Math.hypot(point.x - c.x, point.y - c.y) <= r) return true;
+  }
+  return false;
+}
+
+/**
+ * The motor drive: every motor whose tyre touches a surface steers its
+ * velocity toward the target speed in its drive direction. In Verlet terms
+ * the velocity is (x - px), so nudging px steers it. Only the horizontal
+ * component is driven — gravity still owns the vertical — and the push is
+ * capped, so a motor never teleports a cart, it accelerates it.
+ */
+function applyMotors(world, dt) {
+  const targetStep = MOTOR.speed * dt;
+  for (const body of world.bodies) {
+    if (body.kind !== 'motor') continue;
+    const p = body.points[0];
+    if (p.fixed || p.invMass === 0) {
+      body.driving = false;
+      continue;
+    }
+    if (!motorInContact(world, p)) {
+      body.driving = false;
+      continue;
+    }
+    const dir = world.drive !== 0 ? world.drive : body.drive;
+    const vx = p.x - p.px;
+    const want = dir * targetStep;
+    p.px -= (want - vx) * MOTOR.accel;
+    body.driving = true;
+  }
+}
+
 /** Advance the world one fixed step; returns sticks that snapped this step. */
 export function stepWorld(world, dt) {
   world.time += dt;
@@ -247,6 +310,10 @@ export function stepWorld(world, dt) {
     point.x += vx;
     point.y += vy + g;
   }
+
+  // Motors drive: actuated wheels steer toward their target speed while
+  // their tyre touches a surface, before the constraints transmit the push.
+  applyMotors(world, dt);
 
   // Constraint iterations: sticks hold their rest length.
   for (let iter = 0; iter < SOLVER_ITERATIONS; iter += 1) {
@@ -343,11 +410,13 @@ export function stepWorld(world, dt) {
 
   // Safety net against tunnelling: a fast point can jump clean through a
   // terrain segment in one step. The terrain surface is a floor — nothing
-  // rests below it.
+  // rests below it. A hard landing shakes the screen, so impacts read true.
   for (const point of world.points) {
     if (point.fixed) continue;
     const floor = terrainHeightAt(world, point.x) - point.r;
     if (point.y > floor) {
+      const vy = point.y - point.py;
+      if (vy > 10) world.shake = Math.max(world.shake, Math.min(7, vy * 0.35));
       point.y = floor;
       // Kill the downward speed so it settles instead of jittering.
       if (point.py > point.y) point.py = point.y;

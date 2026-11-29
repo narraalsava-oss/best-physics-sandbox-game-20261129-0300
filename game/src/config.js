@@ -30,6 +30,13 @@ export const PART = {
   orbRadius: 18,
 };
 
+// Motor wheels: a wheel with a built-in drive. `speed` is the top speed in
+// px/s the motor steers toward while its tyre touches a surface; `accel`
+// is how hard it steers each step (fraction of the gap to target speed).
+// Tuned so a loaded cart (box + Orb aboard) can climb the Long Haul ramp
+// and launch off the crest instead of stalling and rolling back down.
+export const MOTOR = { speed: 360, accel: 0.5, radius: 26 };
+
 // Bomb.
 export const BOMB = { radius: 150, power: 900, breakRadius: 130 };
 
@@ -72,6 +79,7 @@ export const TOOLS = [
   { id: 'box', label: 'Crate', key: '2', hint: 'Click to drop a crate' },
   { id: 'ball', label: 'Ball', key: '3', hint: 'Click to drop a ball' },
   { id: 'wheel', label: 'Wheel', key: '4', hint: 'Click to drop a wheel' },
+  { id: 'motor', label: 'Motor', key: '0', hint: 'Click to drop a motor wheel — it drives! A/D steers, click a motor to flip it' },
   { id: 'rope', label: 'Rope', key: '5', hint: 'Drag to string a rope' },
   { id: 'weld', label: 'Weld', key: '6', hint: 'Click two parts to pin them' },
   { id: 'bomb', label: 'Bomb', key: '7', hint: 'Click to blast it apart' },

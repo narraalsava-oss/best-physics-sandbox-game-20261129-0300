@@ -2,7 +2,7 @@
 // click into a part in the world, spends from the level budget, and reports
 // what it did so the game can play a sound and update the toolbar.
 import { PART } from './config.js';
-import { makeBall, makeBox, makePlank, makeRope, makeWheel, nearestPoint, removeBody, weldPoints } from './physics.js';
+import { makeBall, makeBox, makeMotor, makePlank, makeRope, makeWheel, nearestPoint, removeBody, weldPoints } from './physics.js';
 
 export function createBuilder(world) {
   return {
@@ -19,7 +19,7 @@ export function createBuilder(world) {
 
 export function setBudget(builder, budget) {
   builder.budget = { ...budget };
-  builder.spent = { plank: 0, box: 0, ball: 0, wheel: 0, rope: 0, bomb: 0 };
+  builder.spent = { plank: 0, box: 0, ball: 0, wheel: 0, motor: 0, rope: 0, bomb: 0 };
 }
 
 export function budgetLeft(builder, kind) {
@@ -78,6 +78,18 @@ export function builderDown(builder, x, y) {
   if (tool === 'wheel') {
     if (!spend(builder, 'wheel')) return { type: 'denied' };
     const body = makeWheel(builder.world, x, y, PART.wheelRadius);
+    return { type: 'placed', body };
+  }
+  if (tool === 'motor') {
+    // Clicking a motor that is already there flips its drive direction
+    // instead of spending a new one — the player tunes the machine.
+    const hit = bodyAt(builder.world, x, y, 60);
+    if (hit && hit.kind === 'motor') {
+      hit.drive = hit.drive === 1 ? -1 : 1;
+      return { type: 'flipped', body: hit };
+    }
+    if (!spend(builder, 'motor')) return { type: 'denied' };
+    const body = makeMotor(builder.world, x, y, PART.wheelRadius);
     return { type: 'placed', body };
   }
   if (tool === 'erase') {

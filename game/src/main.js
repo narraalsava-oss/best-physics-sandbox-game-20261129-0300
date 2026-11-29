@@ -257,6 +257,9 @@ function handlePlaced(result) {
     announce('Out of that part — reset or clear to get the budget back.');
   } else if (result.type === 'tooshort') {
     announce('Drag a little further — that part would be too small.');
+  } else if (result.type === 'flipped') {
+    sfx.click(audio);
+    announce(`Motor flipped — it now drives ${result.body.drive === 1 ? 'right' : 'left'}.`);
   } else if (result.type === 'erased') {
     sfx.snap(audio);
     burstDust(game.particles, result.body ? bodyCentre(result.body).x : 0, result.body ? bodyCentre(result.body).y : 0, 6);
@@ -320,6 +323,16 @@ canvas.addEventListener('pointerleave', () => {
 
 window.addEventListener('keydown', (event) => {
   if (event.target && (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA')) return;
+  // Motor steering: hold A / Left to drive left, D / Right to drive right.
+  // It overrides every motor's own direction while held.
+  if (event.key === 'a' || event.key === 'A' || event.key === 'ArrowLeft') {
+    game.world.drive = -1;
+    return;
+  }
+  if (event.key === 'd' || event.key === 'D' || event.key === 'ArrowRight') {
+    game.world.drive = 1;
+    return;
+  }
   const tool = TOOLS.find((t) => t.key === event.key);
   if (tool && game.screen === 'play') {
     game.builder.tool = tool.id;
@@ -351,6 +364,12 @@ window.addEventListener('keydown', (event) => {
     if (game.screen === 'play') resetLevel();
   } else if (event.key === 'm' || event.key === 'M') {
     toggleSound();
+  }
+});
+
+window.addEventListener('keyup', (event) => {
+  if (event.key === 'a' || event.key === 'A' || event.key === 'ArrowLeft' || event.key === 'd' || event.key === 'D' || event.key === 'ArrowRight') {
+    game.world.drive = 0;
   }
 });
 
@@ -426,6 +445,13 @@ function frame(now) {
       checkWin();
       if (game.won) break;
     }
+    // Motor force effects: a driving motor kicks up dust at its tyre.
+    for (const body of game.world.bodies) {
+      if (body.kind === 'motor' && body.driving) {
+        const p = body.points[0];
+        burstDust(game.particles, p.x - body.drive * 12, p.y + body.radius - 4, 1);
+      }
+    }
   } else {
     stepParticles(game.particles, dt);
     game.time += dt;
@@ -462,6 +488,21 @@ function runShot(name) {
 
 loadLevel(startLevel);
 showOverlays();
+
+// Debug hook for automated play tests: motor/orb positions and run state.
+window.__tumbleworksDebug = () => ({
+  bodies: game.world.bodies.length,
+  motors: game.world.bodies.filter((b) => b.kind === 'motor').map((b) => ({
+    x: Math.round(b.points[0].x),
+    y: Math.round(b.points[0].y),
+    drive: b.drive,
+    driving: b.driving,
+  })),
+  orb: game.orb ? { x: Math.round(game.orb.points[0].x), y: Math.round(game.orb.points[0].y) } : null,
+  running: game.running,
+  screen: game.screen,
+  level: game.level.id,
+});
 
 if (shot) {
   runShot(shot);
