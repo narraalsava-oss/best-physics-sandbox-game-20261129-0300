@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TUMBLEWORKS — a gravity sandbox</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="brand">🧱 TUMBLEWORKS</div>
+    <div id="level-tabs" role="tablist" aria-label="Levels"></div>
+    <div id="actions">
+      <button id="btn-run" type="button">▶ Run</button>
+      <button id="btn-reset" type="button">↺ Reset</button>
+      <button id="btn-clear" type="button">✕ Clear</button>
+      <button id="btn-sound" type="button">🔊 Sound</button>
+    </div>
+  </header>
+  <div id="toolbar" role="toolbar" aria-label="Build tools"></div>
+  <div id="stage">
+    <canvas id="game" width="1280" height="720"></canvas>
+    <div id="objective" role="status"></div>
+    <div id="shot-label" aria-hidden="true"></div>
+    <div id="overlay-title" class="overlay">
+      <div class="panel">
+        <h1>🧱 TUMBLEWORKS</h1>
+        <p class="tagline">A gravity sandbox. Build it. Break it. Get the Orb home.</p>
+        <p>Drag planks, stack crates, string ropes and weld wheels into a
+        contraption — then hit <b>Run</b> and watch physics decide whether it
+        holds. Roll the golden Orb into the Beacon, raise a tower to the Star
+        Line, or fling the Orb as far as it will fly.</p>
+        <ul class="how">
+          <li><b>1–9</b> pick a tool · <b>Space</b> run / pause · <b>R</b> reset · <b>M</b> mute</li>
+          <li>Planks snap when they bend too far — brace them, or weld the joints.</li>
+          <li>Bombs are for demolition. And for fun. Mostly for fun.</li>
+        </ul>
+        <button id="btn-start" type="button" class="big">▶ Start building</button>
+      </div>
+    </div>
+    <div id="overlay-win" class="overlay hidden">
+      <div class="panel">
+        <h1 id="win-title">Level complete!</h1>
+        <p id="win-stars" class="stars">★★★</p>
+        <p id="win-detail"></p>
+        <button id="btn-next" type="button" class="big">Next level →</button>
+        <button id="btn-replay" type="button">↺ Replay this level</button>
+      </div>
+    </div>
+    <div id="overlay-paused" class="overlay hidden">
+      <div class="panel">
+        <h1>Paused</h1>
+        <p>Take a breath. The tower is not going anywhere. Probably.</p>
+        <button id="btn-resume" type="button" class="big">▶ Resume</button>
+        <button id="btn-restart-paused" type="button">↺ Restart level</button>
+      </div>
+    </div>
+  </div>
+  <div id="status" aria-live="polite"></div>
+  <footer id="hint">TUMBLEWORKS — an original physics sandbox. Build with planks, crates, balls, wheels and rope. No network, no tracking, just gravity.</footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
