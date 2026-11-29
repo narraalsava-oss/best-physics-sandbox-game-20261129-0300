@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>TUMBLEWORKS — a gravity sandbox</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -29,10 +30,13 @@
         <p class="tagline">A gravity sandbox. Build it. Break it. Get the Orb home.</p>
         <p>Drag planks, stack crates, string ropes and weld wheels into a
         contraption — then hit <b>Run</b> and watch physics decide whether it
-        holds. Roll the golden Orb into the Beacon, raise a tower to the Star
-        Line, or fling the Orb as far as it will fly.</p>
+        holds. Motor wheels drive on their own: weld them to a cart and steer
+        with <b>A / D</b>. Roll the golden Orb into the Beacon, raise a tower
+        to the Star Line, fling the Orb as far as it will fly, or drive a
+        motor cart home through Motor Valley.</p>
         <ul class="how">
-          <li><b>1–9</b> pick a tool · <b>Space</b> run / pause · <b>R</b> reset · <b>M</b> mute</li>
+          <li><b>0–9</b> pick a tool · <b>Space</b> run / pause · <b>R</b> reset · <b>M</b> mute</li>
+          <li><b>A / D</b> steer the motors while the simulation runs · click a motor with the Motor tool to flip it.</li>
           <li>Planks snap when they bend too far — brace them, or weld the joints.</li>
           <li>Bombs are for demolition. And for fun. Mostly for fun.</li>
         </ul>
@@ -58,7 +62,7 @@
     </div>
   </div>
   <div id="status" aria-live="polite"></div>
-  <footer id="hint">TUMBLEWORKS — an original physics sandbox. Build with planks, crates, balls, wheels and rope. No network, no tracking, just gravity.</footer>
+  <footer id="hint">TUMBLEWORKS — an original physics sandbox. Build with planks, crates, balls, wheels, motors and rope. No network, no tracking, just gravity — and a little torque.</footer>
 </div>
 <script type="module" src="src/main.js"></script>
 </body>
